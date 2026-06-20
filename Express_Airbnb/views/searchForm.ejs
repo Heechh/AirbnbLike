@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Recherche</title>
+    <link rel="stylesheet" href="/style.css"> <!-- Feuille de style -->
+</head>
+<body>
+
+<!-- NAVBAR + FILTRES -->
+<div class="navbar">
+    <form method="GET" action="/search" class="filter-form">
+
+        <!-- Dropdown Pays -->
+        <label>Pays :</label>
+        <select name="country">
+            <option value="">Tous les pays</option>
+            <% countries.forEach(c => { %>
+                <option value="<%= c %>" <%= query.country === c ? "selected" : "" %>><%= c %></option>
+            <% }) %>
+        </select>
+
+        <!-- Filtres prix et chambres -->
+        <label>Prix min :</label>
+        <input type="number" name="minPrice" value="<%= query.minPrice || '' %>">
+
+        <label>Prix max :</label>
+        <input type="number" name="maxPrice" value="<%= query.maxPrice || '' %>">
+
+        <label>Nb chambres min :</label>
+        <input type="number" name="minBedrooms" value="<%= query.minBedrooms || '' %>">
+
+        <!-- Boutons recherche et logout -->
+        <button type="submit">Rechercher</button>
+        <a href="/logout" class="logout-btn">Logout</a>
+
+        <% const showingFavorites = query.showFavorites === 'true'; %>
+        <button type="button" id="showFavoritesBtn">
+            <%= showingFavorites ? 'Voir Tous' : 'Voir Favoris' %>
+        </button>
+    </form>
+</div>
+
+<!-- CONTENEUR DES RÉSULTATS -->
+<div class="results-container">
+    <% if (results && results.length > 0) { %>
+        <div class="results-list">
+            <% results.forEach(r => { %>
+                <div class="result-card" data-href="<%= r.listing_url || '#' %>">
+
+                    <!-- ICONE FAVORIS -->
+                    <div 
+                        class="favorite-icon <%= r.isFavorite ? 'favorited' : '' %>"
+                        data-listing-id="<%= r._id %>">
+                        ♥
+                    </div>
+
+                    <!-- IMAGE DU LOGEMENT -->
+                    <div class="thumb">
+                        <% if (r.images?.picture_url) { %>
+                            <img src="<%= r.images.picture_url %>" alt="<%= r.name || 'Logement' %>">
+                        <% } else { %>
+                            <div class="no-image">No image</div>
+                        <% } %>
+                    </div>
+
+                    <!-- CONTENU DU LOGEMENT -->
+                    <div class="card-content">
+                        <h3 class="title"><%= r.name || "Sans nom" %></h3>
+
+                        <p class="price">
+                            <%= typeof r.price !== 'undefined' ? r.price + ' € / nuit' : 'Prix inconnu' %>
+                        </p>
+
+                        <p class="location">
+                            <% 
+                                const city = r.address?.city || r.address?.market || r.address?.country || '';
+                                const neigh = r.address?.suburb || '';
+                            %>
+                            <%= [city, neigh].filter(Boolean).join(' - ') || r.address?.country || '' %>
+                        </p>
+                    </div>
+
+                </div>
+            <% }) %>
+        </div>
+    <% } else { %>
+        <div class="no-results">Aucun résultat</div>
+    <% } %>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // CLIQUE SUR UNE CARTE : ouvre le listing
+    document.addEventListener('click', function(e) {
+        const card = e.target.closest('.result-card[data-href]');
+        if (card && !e.target.closest('.favorite-icon')) {
+            const href = card.getAttribute('data-href');
+            if (href && href !== '#') window.open(href, '_blank', 'noopener');
+        }
+    });
+
+    // CLIQUE SUR L'ICONE FAVORIS
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('favorite-icon')) {
+            e.stopPropagation();
+            toggleFavorite(e.target.dataset.listingId, e.target);
+        }
+    });
+
+    // Fonction pour ajouter/retirer un favori
+    async function toggleFavorite(listingId, icon) {
+        try {
+            const res = await fetch('/favorites/toggle', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ listingId })
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                icon.classList.toggle('favorited', data.action === 'added');
+            } else {
+                console.error('Erreur toggle favorite');
+            }
+        } catch (err) {
+            console.error('Erreur réseau:', err);
+        }
+    }
+
+    // BOUTON VOIR FAVORIS / VOIR TOUS
+    const btn = document.getElementById('showFavoritesBtn');
+    if (btn) {
+        btn.addEventListener('click', () => {
+            const url = new URL(window.location.href);
+            const currentlyShowingFavorites = url.searchParams.get('showFavorites') === 'true';
+            if (currentlyShowingFavorites) {
+                url.searchParams.delete('showFavorites');
+            } else {
+                url.searchParams.set('showFavorites', 'true');
+            }
+            window.location.href = url.toString();
+        });
+    }
+});
+</script>
+
+</body>
+</html>

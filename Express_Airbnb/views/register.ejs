@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Register</title>
+    <link rel="stylesheet" href="/login.css"> <!-- Feuille de style -->
+</head>
+<body>
+
+<div class="login-container">
+    <h1>Inscription</h1>
+
+    <!-- Affiche un message d'erreur si présent -->
+    <% if (error) { %>
+        <p class="error"><%= error %></p>
+    <% } %>
+
+    <!-- Formulaire d'inscription -->
+    <form method="POST" action="/register">
+        <input type="text" name="username" placeholder="Nom d'utilisateur" required /> <!-- Champ username -->
+        <input type="password" name="password" placeholder="Mot de passe" required />   <!-- Champ mot de passe -->
+        <button type="submit" class="register-btn">S'inscrire</button> <!-- Bouton d'inscription -->
+    </form>
+
+    <!-- Lien vers la page de login -->
+    <p>Déjà inscrit ? <a href="/login" class="register-link">Connectez-vous</a></p>
+</div>
+
+</body>
+</html>
